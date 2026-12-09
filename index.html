@@ -6,7 +6,7 @@
 </style>
 <main><header><h1>APEX <span>賽後開庭</span></h1><p>回看團戰，找出改變戰局的決定。</p></header>
 <form id="load"><label for="url">比賽影片網址</label><div class="row"><input id="url" placeholder="貼上 YouTube 影片連結" inputmode="url"><button>載入影片</button></div></form>
-<button id="demo">試玩團戰範例 ↓</button><p id="status" role="status"></p>
+<button id="demo" hidden>試玩團戰範例 ↓</button><p id="status" role="status"></p>
 <section id="player" hidden><h2>影片回放</h2><div id="screen"></div><p><a id="original" target="_blank" rel="noopener">在 YouTube 觀看 ↗</a></p><p>自訂影片提供回放。下方範例使用預寫案例。</p></section>
 <section id="cases" hidden><h2>團戰分析</h2><p>示範案例 · 虛構玩家與時間點</p><div id="cards"></div><div class="verdict"><h2>本場戰犯是誰？</h2><button id="reveal" aria-expanded="false" aria-controls="reason">揭曉判決</button><p id="reason" hidden><strong>一號玩家「阿衝」</strong>。這波的關鍵是進場時機。兩名隊友還在補血，阿衝已經離開掩體，隊友來不及支援。下次先確認隊伍狀態，再一起進場。</p></div></section>
 </main><script>
