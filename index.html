@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APEX｜賽後開庭</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101721;color:#f7f6f1;font:16px/1.55 "Arial","Microsoft JhengHei",sans-serif}main{max-width:900px;margin:auto;padding:32px 20px 60px}h1{font:900 clamp(54px,11vw,100px)/1 Arial;margin:24px 0 10px;letter-spacing:-.07em}h1 span{font:bold clamp(18px,4vw,32px) sans-serif;letter-spacing:0;color:#9be3db}header{border-bottom:1px solid #40505b;padding-bottom:22px}h2{margin:0 0 12px}p{margin:7px 0}form{background:linear-gradient(115deg,#9de8dd,#aab9ff 60%,#ffa795);color:#10232b;border-radius:12px;padding:22px;margin:22px 0 12px}label{font-weight:bold}.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}input{flex:1;min-width:160px;padding:12px;border:0;border-radius:5px;font:inherit}button,a{font:inherit}button{cursor:pointer;background:#142434;color:white;border:1px solid #697887;border-radius:6px;padding:9px 15px;font-weight:700}button:hover{background:#334456}a{color:#acf1ea}#demo{color:#112520;background:#beefd8}section{margin-top:28px}[hidden]{display:none!important}article{border-top:1px solid #44505c;padding:20px 0;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}h3{margin:4px 0}.stamp{color:#91dfd6;font-family:monospace}.map{height:145px;position:relative;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 17px,#ffffff12 18px),repeating-linear-gradient(90deg,transparent 0 17px,#ffffff12 18px),#203747}.map small{position:absolute;left:8px;top:5px;color:#b9cbd2}.pin{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:5px;background:#96dfd1;color:#10201d;font-size:13px;font-weight:bold}.enemy{background:#ffad95}.verdict{border:1px solid #c99a82;border-radius:10px;padding:20px;background:#29262a}iframe{display:block;width:100%;aspect-ratio:16/9;border:0}#status{color:#ffd9ba}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffbd66;outline-offset:2px}@media(max-width:540px){article{grid-template-columns:1fr}.map{height:125px}}
+</style>
+<main><header><h1>APEX <span>賽後開庭</span></h1><p>回看團戰，找出改變戰局的決定。</p></header>
+<form id="load"><label for="url">比賽影片網址</label><div class="row"><input id="url" placeholder="貼上 YouTube 影片連結" inputmode="url"><button>載入影片</button></div></form>
+<button id="demo">試玩團戰範例 ↓</button><p id="status" role="status"></p>
+<section id="player" hidden><h2>影片回放</h2><div id="screen"></div><p><a id="original" target="_blank" rel="noopener">在 YouTube 觀看 ↗</a></p><p>自訂影片提供回放。下方範例使用預寫案例。</p></section>
+<section id="cases" hidden><h2>團戰分析</h2><p>示範案例 · 虛構玩家與時間點</p><div id="cards"></div><div class="verdict"><h2>本場戰犯是誰？</h2><button id="reveal" aria-expanded="false" aria-controls="reason">揭曉判決</button><p id="reason" hidden><strong>一號玩家「阿衝」</strong>。這波的關鍵是進場時機。兩名隊友還在補血，阿衝已經離開掩體，隊友來不及支援。下次先確認隊伍狀態，再一起進場。</p></div></section>
+</main><script>
+const byId=id=>document.getElementById(id);
+const clips=[
+ {time:'02:30',title:'一人先進場',note:'二號、三號都在補血。一號越過掩體時，兩人還無法支援。',positions:[[59,57],[17,55],[24,80],[81,40]]},
+ {time:'02:38',title:'隊友被迫分開救援',note:'一號倒地，二號先去救人，三號仍在後方。建議先集合、確認敵方位置，再決定是否救援。',positions:[[64,51],[45,62],[22,78],[79,42]]}
+];
+for(const clip of clips){
+ const card=document.createElement('article');
+ card.innerHTML='<div><b class="stamp">'+clip.time+'</b><h3>'+clip.title+'</h3><p>'+clip.note+'</p></div><div class="map" role="img" aria-label="'+clip.title+'的隊伍位置示意"><small>遊戲位置示意</small></div>';
+ clip.positions.forEach(([x,y],i)=>{const pin=document.createElement('span');pin.className=i===3?'pin enemy':'pin';pin.style.left=x+'%';pin.style.top=y+'%';pin.textContent=['一號','二號','三號','敵隊'][i];card.lastElementChild.append(pin)});
+ byId('cards').append(card);
+}
+byId('demo').onclick=()=>{byId('cases').hidden=false;byId('reason').hidden=true;byId('reveal').textContent='揭曉判決';byId('reveal').setAttribute('aria-expanded','false');byId('cases').scrollIntoView({behavior:'smooth'})};
+byId('reveal').onclick=()=>{const reason=byId('reason');reason.hidden=!reason.hidden;byId('reveal').textContent=reason.hidden?'揭曉判決':'收起判決';byId('reveal').setAttribute('aria-expanded',String(!reason.hidden))};
+byId('load').onsubmit=e=>{e.preventDefault();let id;
+ try{const u=new URL(byId('url').value.trim());if(['https:','http:'].includes(u.protocol)){
+ if(u.hostname==='youtu.be')id=u.pathname.slice(1);
+ if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1];}}catch{}
+ if(!/^[\w-]{11}$/.test(id||'')){byId('status').textContent='請貼上完整的 YouTube 影片連結，或點「試玩團戰範例」。';return}
+ const frame=document.createElement('iframe');frame.title='比賽影片';frame.allowFullscreen=true;frame.src='https://www.youtube-nocookie.com/embed/'+id;byId('screen').replaceChildren(frame);byId('original').href='https://www.youtube.com/watch?v='+id;byId('player').hidden=false;byId('status').textContent='若播放器無法播放，請點「在 YouTube 觀看」。';};
+</script></html>
