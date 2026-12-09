@@ -6,8 +6,8 @@
 </style>
 <main><header><h1>APEX <span>賽後開庭</span></h1><p>回看團戰，找出改變戰局的決定。</p></header>
 <form id="load"><label for="url">比賽影片網址</label><div class="row"><input id="url" placeholder="貼上 YouTube 影片連結" inputmode="url"><button>載入影片</button></div></form>
-<button id="demo" hidden>試玩團戰範例 ↓</button><p id="status" role="status"></p>
-<section id="player" hidden><h2>影片回放</h2><div id="screen"></div><p><a id="original" target="_blank" rel="noopener">在 YouTube 觀看 ↗</a></p><h2>AI 片段摘要</h2><p>先播放要分析的片段，再按下方按鈕並選擇目前分頁。模型在本機比對三張播放器畫面，辨識可能的遊戲動作。</p><button id="analyze" type="button">分析正在播放的片段</button><p id="summary" role="status" style="white-space:pre-line"></p></section>
+<button id="demo">試玩團戰範例 ↓</button><p id="status" role="status"></p>
+<section id="player" hidden><h2>影片回放</h2><div id="screen"></div><p><a id="original" target="_blank" rel="noopener">在 YouTube 觀看 ↗</a></p><p>自訂影片提供回放。下方範例使用預寫案例。</p></section>
 <section id="cases" hidden><h2>團戰分析</h2><p>示範案例 · 虛構玩家與時間點</p><div id="cards"></div><div class="verdict"><h2>本場戰犯是誰？</h2><button id="reveal" aria-expanded="false" aria-controls="reason">揭曉判決</button><p id="reason" hidden><strong>一號玩家「阿衝」</strong>。這波的關鍵是進場時機。兩名隊友還在補血，阿衝已經離開掩體，隊友來不及支援。下次先確認隊伍狀態，再一起進場。</p></div></section>
 </main><script>
 const byId=id=>document.getElementById(id);
@@ -27,90 +27,6 @@ byId('load').onsubmit=e=>{e.preventDefault();let id;
  try{const u=new URL(byId('url').value.trim());if(['https:','http:'].includes(u.protocol)){
  if(u.hostname==='youtu.be')id=u.pathname.slice(1);
  if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)\/?$/)?.[1];}}catch{}
- if(!/^[\w-]{11}$/.test(id||'')){byId('status').textContent='請貼上完整的 YouTube 影片連結。';return}
+ if(!/^[\w-]{11}$/.test(id||'')){byId('status').textContent='請貼上完整的 YouTube 影片連結，或點「試玩團戰範例」。';return}
  const frame=document.createElement('iframe');frame.title='比賽影片';frame.allowFullscreen=true;frame.src='https://www.youtube-nocookie.com/embed/'+id;byId('screen').replaceChildren(frame);byId('original').href='https://www.youtube.com/watch?v='+id;byId('player').hidden=false;byId('status').textContent='若播放器無法播放，請點「在 YouTube 觀看」。';};
-const captureButton = byId('analyze');
-const output = byId('summary');
-let classifier;
-let revision = 0;
-byId('load').addEventListener('submit', () => {
-  revision++;
-  output.textContent = '';
-});
-const categories = new Map([
-  ['a first-person video game character moving through terrain', '玩家可能正在移動或轉點'],
-  ['a shooter game firefight with muzzle flashes and enemies', '畫面可能正在交火'],
-  ['a video game inventory with a grid of equipment and loot', '玩家可能正在查看裝備或物資'],
-  ['a video game character selection or match lobby menu', '畫面看起來是角色選擇或遊戲大廳'],
-  ['a video game map screen showing the whole map', '玩家可能正在查看地圖'],
-  ['a title card, loading screen, subtitles or a real person talking', '畫面可能是過場、字幕或講解']
-]);
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function samplePlayer() {
-  const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: {displaySurface: 'browser'}, audio: false, preferCurrentTab: true
-  });
-  const video = document.createElement('video');
-  video.muted = true;
-  try {
-    const track = stream.getVideoTracks()[0];
-    if (!track.cropTo || track.getSettings().displaySurface !== 'browser') {
-      throw Error('請使用電腦版 Chrome，並選擇目前這個網站分頁。');
-    }
-    const target = await CropTarget.fromElement(byId('screen'));
-    await track.cropTo(target);
-    video.srcObject = stream;
-    await video.play();
-    const frames = [];
-    const canvas = document.createElement('canvas');
-    for (let i = 0; i < 3; i++) {
-      await delay(i === 0 ? 600 : 3000);
-      if (track.readyState === 'ended' || !video.videoWidth || !video.videoHeight) {
-        throw Error('沒有取得播放器畫面，請重新播放並再試一次。');
-      }
-      canvas.width = 384;
-      canvas.height = Math.max(1, Math.round(384 * video.videoHeight / video.videoWidth));
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      frames.push(canvas.toDataURL('image/jpeg', 0.85));
-    }
-    return frames;
-  } finally {
-    stream.getTracks().forEach(track => track.stop());
-    video.srcObject = null;
-  }
-}
-captureButton.onclick = async () => {
-  const version = revision;
-  captureButton.disabled = true;
-  try {
-    if (!globalThis.CropTarget || !navigator.mediaDevices?.getDisplayMedia) {
-      throw Error('這個瀏覽器不支援擷取播放器，請用電腦版 Chrome 開啟已發布的網站。');
-    }
-    output.textContent = '選擇目前分頁，讓影片繼續播放約 7 秒。';
-    const frames = await samplePlayer();
-    if (revision !== version) return;
-    output.textContent = '正在載入視覺模型。第一次需要下載，請保持網路連線。';
-    if (!classifier) {
-      const {pipeline, env} = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-      env.allowLocalModels = false;
-      env.backends.onnx.wasm.numThreads = 1;
-      classifier = await pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32');
-    }
-    const rows = [];
-    for (const [i, frame] of frames.entries()) {
-      if (version !== revision) return;
-      output.textContent = '正在辨識第 ' + (i + 1) + ' 張畫面…';
-      const scores = await classifier(frame, Array.from(categories.keys()));
-      const confident = scores[0].score >= 0.45 && scores[0].score - scores[1].score >= 0.12;
-      rows.push('片段 +' + i*3 + ' 秒｜' + (confident ? categories.get(scores[0].label) : '畫面線索不足，無法確定動作'));
-    }
-    if (version === revision) output.textContent = rows.join('\n');
-  } catch(error) {
-    if (version === revision) output.textContent = error.name === 'NotAllowedError'
-      ? '沒有取得分頁分享授權。準備好後可再按一次。'
-      : '分析未完成。請確認已選目前分頁、影片正在播放且模型可下載。' + (error.message || '');
-  } finally {
-    captureButton.disabled = false;
-  }
-};
 </script></html>
